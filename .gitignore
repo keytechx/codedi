@@ -4,5 +4,3 @@ dist/
 *.log
 .env
 .claude/
-
-bin/
