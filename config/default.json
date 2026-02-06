@@ -1,0 +1,26 @@
+{
+  "lmstudio": {
+    "baseUrl": "http://127.0.0.1:1234/v1",
+    "apiKey": "lm-studio",
+    "model": null
+  },
+  "agent": {
+    "maxTokens": 4096,
+    "temperature": 0.3,
+    "contextWindow": 32768
+  },
+  "tools": {
+    "bashTimeout": 30000,
+    "maxFileSize": 102400,
+    "allowedCommands": null
+  },
+  "session": {
+    "directory": "~/.mini-code/sessions",
+    "autoSave": true
+  },
+  "ui": {
+    "theme": "dark",
+    "showTokenCount": true,
+    "showDiffs": true
+  }
+}
