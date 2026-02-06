@@ -29,67 +29,6 @@ A lightweight, terminal-based AI coding agent powered by local LLMs or cloud pro
 - 🔁 **Interactive sessions** with persistent conversation history
 - 📚 **Codebase navigation** - grep, find files, directory traversal
 
-## Branding Customization
-
-rickode uses the `@mariozechner/pi-coding-agent` extension API for branding. The ASCII art header is defined in `src/agent.ts`.
-
-### To Customize the Header
-
-Edit `~/.rickode/extensions/rickode-branding.js` (created on first run):
-
-```javascript
-export default function(api) {
-  let sessionRef = null;
-
-  api.on("session_start", async (_event, ctx) => {
-    sessionRef = ctx.session;
-
-    if (ctx.hasUI) {
-      ctx.ui.setHeader((_tui, theme) => ({
-        render(width) {
-          const a = (s) => theme.bold(theme.fg("accent", s));
-          const d = (s) => theme.fg("dim", s);
-          return [
-            "",
-            a("  YOUR ASCII ART HERE"),
-            a("  More custom text"),
-            "",
-            d("  Your custom subtitle"),
-            "",
-          ];
-        },
-        invalidate() {}
-      }));
-    }
-  });
-
-  api.registerCommand("exit", {
-    description: "Exit Rickode",
-    handler: async () => process.exit(0)
-  });
-
-  api.registerCommand("clear", {
-    description: "Clear conversation and start fresh",
-    handler: async () => {
-      if (sessionRef) await sessionRef.newSession();
-    }
-  });
-}
-```
-
-### Adding Custom Commands
-
-Register additional slash commands in the extension:
-
-```javascript
-api.registerCommand("status", {
-  description: "Show current session status",
-  handler: async () => {
-    console.log("Custom command output!");
-  }
-});
-```
-
 ## Installation
 
 ```bash
@@ -137,15 +76,6 @@ rickode -m gemini-2.0-flash-exp  # Use specific model (cloud)
 rickode --continue         # Continue last session
 rickode -r                 # Read-only mode (no writes)
 ```
-
-### Customizing the Branding
-
-After your first run, edit `~/.rickode/extensions/rickode-branding.js` to change:
-- The ASCII art header
-- The subtitle text
-- Add custom `/` commands
-
-See the **Branding Customization** section above for details.
 
 ## CLI Options
 
