@@ -40,6 +40,7 @@ git clone https://github.com/yourusername/rickode.git
 cd rickode
 npm install
 npm run build
+npm link
 ```
 
 ## Quick Start
