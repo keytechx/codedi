@@ -2,65 +2,27 @@ import { homedir } from "os";
 import { join } from "path";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "fs";
 
-export interface MiniCodeConfig {
-  lmstudio: {
-    baseUrl: string;
-    apiKey: string;
-    model: string | null;
-  };
-  agent: {
-    maxTokens: number;
-    temperature: number;
-    contextWindow: number;
-  };
-  tools: {
-    bashTimeout: number;
-    maxFileSize: number;
-    allowedCommands: string[] | null;
-  };
-  session: {
-    directory: string;
-    autoSave: boolean;
-  };
-  ui: {
-    theme: "dark" | "light";
-    showTokenCount: boolean;
-    showDiffs: boolean;
-  };
+export interface RickodeConfig {
+  provider: string;
+  lmstudioUrl: string;
+  model: string | null;
 }
 
-const defaultConfig: MiniCodeConfig = {
-  lmstudio: {
-    baseUrl: "http://127.0.0.1:1234/v1",
-    apiKey: "lm-studio",
-    model: null, // auto-detect
-  },
-  agent: {
-    maxTokens: 4096,
-    temperature: 0.3,
-    contextWindow: 32768,
-  },
-  tools: {
-    bashTimeout: 30000,
-    maxFileSize: 100 * 1024, // 100KB
-    allowedCommands: null, // unrestricted
-  },
-  session: {
-    directory: join(homedir(), ".richcode", "sessions"),
-    autoSave: true,
-  },
-  ui: {
-    theme: "dark",
-    showTokenCount: true,
-    showDiffs: true,
-  },
+const defaultConfig: RickodeConfig = {
+  provider: "lm-studio",
+  lmstudioUrl: "http://127.0.0.1:1234/v1",
+  model: null,
 };
 
-export function getConfigPath(): string {
-  return join(homedir(), ".richcode", "config.json");
+export function getConfigDir(): string {
+  return join(homedir(), ".rickode");
 }
 
-export function loadConfig(): MiniCodeConfig {
+export function getConfigPath(): string {
+  return join(getConfigDir(), "config.json");
+}
+
+export function loadConfig(): RickodeConfig {
   const configPath = getConfigPath();
 
   if (existsSync(configPath)) {
@@ -76,19 +38,20 @@ export function loadConfig(): MiniCodeConfig {
   return defaultConfig;
 }
 
-export function saveConfig(config: MiniCodeConfig): void {
-  const configPath = getConfigPath();
-  const configDir = join(homedir(), ".richcode");
+export function getModelsJsonPath(): string {
+  return join(getConfigDir(), "models.json");
+}
+
+export function modelsJsonExists(): boolean {
+  return existsSync(getModelsJsonPath());
+}
+
+export function saveConfig(config: RickodeConfig): void {
+  const configDir = getConfigDir();
 
   if (!existsSync(configDir)) {
     mkdirSync(configDir, { recursive: true });
   }
 
-  writeFileSync(configPath, JSON.stringify(config, null, 2));
-}
-
-export function ensureDirectories(config: MiniCodeConfig): void {
-  if (!existsSync(config.session.directory)) {
-    mkdirSync(config.session.directory, { recursive: true });
-  }
+  writeFileSync(getConfigPath(), JSON.stringify(config, null, 2));
 }
