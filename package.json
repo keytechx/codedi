@@ -1,11 +1,11 @@
 {
-  "name": "rikcode",
+  "name": "rickode",
   "version": "0.2.0",
   "type": "module",
   "description": "A lightweight, terminal-based AI coding agent powered by LLMs",
   "main": "dist/cli.js",
   "bin": {
-    "rikcode": "./bin/rikcode"
+    "rickode": "./bin/rickode"
   },
   "scripts": {
     "build": "tsc",

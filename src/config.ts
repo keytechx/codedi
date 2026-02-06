@@ -2,27 +2,27 @@ import { homedir } from "os";
 import { join } from "path";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "fs";
 
-export interface RikCodeConfig {
+export interface RickodeConfig {
   provider: string;
   lmstudioUrl: string;
   model: string | null;
 }
 
-const defaultConfig: RikCodeConfig = {
+const defaultConfig: RickodeConfig = {
   provider: "lm-studio",
   lmstudioUrl: "http://127.0.0.1:1234/v1",
   model: null,
 };
 
 export function getConfigDir(): string {
-  return join(homedir(), ".rikcode");
+  return join(homedir(), ".rickode");
 }
 
 export function getConfigPath(): string {
   return join(getConfigDir(), "config.json");
 }
 
-export function loadConfig(): RikCodeConfig {
+export function loadConfig(): RickodeConfig {
   const configPath = getConfigPath();
 
   if (existsSync(configPath)) {
@@ -38,7 +38,15 @@ export function loadConfig(): RikCodeConfig {
   return defaultConfig;
 }
 
-export function saveConfig(config: RikCodeConfig): void {
+export function getModelsJsonPath(): string {
+  return join(getConfigDir(), "models.json");
+}
+
+export function modelsJsonExists(): boolean {
+  return existsSync(getModelsJsonPath());
+}
+
+export function saveConfig(config: RickodeConfig): void {
   const configDir = getConfigDir();
 
   if (!existsSync(configDir)) {

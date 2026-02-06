@@ -8,8 +8,8 @@ import { getModel, getModels } from "@mariozechner/pi-ai";
 export function createLMStudioModel(
   id: string,
   baseUrl: string,
-  contextWindow: number = 32768,
-  maxTokens: number = 4096
+  contextWindow: number = 128000,
+  maxTokens: number = 16384
 ): Model<"openai-completions"> {
   return {
     id,
