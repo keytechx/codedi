@@ -2,11 +2,18 @@
 
 import { Command } from "commander";
 import chalk from "chalk";
-import { loadConfig, modelsJsonExists } from "./config.js";
+import {
+  loadConfig,
+  modelsJsonExists,
+  getDefaultModel,
+  getReasoningModel,
+} from "./config.js";
 import { resolveModel } from "./models.js";
 import { createSession } from "./agent.js";
 import { runApp } from "./tui/app.js";
 import { runSetup } from "./setup.js";
+
+const DEFAULT_LM_STUDIO_URL = "http://127.0.0.1:1234/v1";
 
 const program = new Command();
 
@@ -16,7 +23,7 @@ program
     "A lightweight, terminal-based AI coding agent powered by LLMs"
   )
   .version("0.2.0")
-  .option("-m, --model <model>", "Model name/ID")
+  .option("-m, --model <model>", "Model name/ID (overrides config)")
   .option(
     "-P, --provider <provider>",
     "LLM provider (lm-studio, anthropic, openai, google, etc.)"
@@ -25,11 +32,15 @@ program
   .option("-c, --continue", "Continue the last session")
   .option("-r, --readonly", "Read-only mode (no write/bash tools)")
   .option("-p, --print <prompt>", "One-shot mode: print response and exit")
+  .option("--no-planning", "Disable automatic planning step")
   .action(async (options) => {
     const config = loadConfig();
+    const defaultModelConfig = getDefaultModel(config);
+    const reasoningModelConfig = getReasoningModel(config);
 
-    // First-run hint: if no models.json and no explicit provider/model flags
-    if (!modelsJsonExists() && !options.provider && !options.model) {
+    // First-run hint: if no models configured and no explicit provider/model flags
+    const hasConfiguredModels = config.models.length > 0;
+    if (!modelsJsonExists() && !hasConfiguredModels && !options.provider && !options.model) {
       console.log(
         chalk.yellow(
           "\n  No models configured. Run `rickode setup` to get started.\n"
@@ -38,18 +49,33 @@ program
       process.exit(1);
     }
 
-    const provider = options.provider || config.provider || "lm-studio";
-    const modelId = options.model || config.model || undefined;
-    const url = options.url || config.lmstudioUrl || undefined;
+    // Resolve default (coding) model - CLI options override config
+    const provider = options.provider || defaultModelConfig?.provider || "lm-studio";
+    const modelId = options.model || defaultModelConfig?.id || undefined;
+    const url = options.url || defaultModelConfig?.providerUrl || undefined;
 
     try {
       const model = await resolveModel({ provider, modelId, url });
+
+      // Resolve reasoning model from config (if different from default)
+      let reasoningModel: { baseUrl: string; modelId: string } | undefined;
+      if (
+        reasoningModelConfig &&
+        reasoningModelConfig.id !== defaultModelConfig?.id
+      ) {
+        reasoningModel = {
+          baseUrl: reasoningModelConfig.providerUrl || DEFAULT_LM_STUDIO_URL,
+          modelId: reasoningModelConfig.id,
+        };
+      }
 
       const { session, modelFallbackMessage } = await createSession({
         model,
         cwd: process.cwd(),
         readonly: options.readonly,
         continueSession: options.continue,
+        disablePlanning: !options.planning || !!options.print,
+        reasoningModel,
       });
 
       await runApp({
