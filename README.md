@@ -13,7 +13,7 @@ A lightweight, terminal-based AI coding agent powered by local LLMs or cloud pro
 ```
 
 <p align="center">
-  <em>Local AI coding assistant with tool use, persistence, and a clean TUI</em>
+  <em>Local AI coding assistant with tool use, persistence, and a clean terminal UI</em>
 </p>
 
 <p align="center">
