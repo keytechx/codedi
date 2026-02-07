@@ -26,13 +26,12 @@ export function createPlanningExtensionSource(
   return `
 ${reasoningConfig}
 
-const PLANNING_PROMPT = \`You are a planning assistant. Given a coding task, create a clear, concise execution plan.
+const PLANNING_PROMPT = \`You are a senior software engineer. Given a coding task, create a clear, concise execution plan.
 
 Output a brief summary followed by 3-5 numbered steps.
 
 Format:
 **Plan:** [One sentence describing the approach]
-
 1. [Step 1 - be specific and actionable]
 2. [Step 2]
 3. [Step 3]
@@ -181,14 +180,13 @@ export default function(api) {
     const originalText = event.text;
 
     try {
-      // Show planning status
-      ctx.ui.notify("Thinking...", "info");
+      // Start spinner for thinking phase (same style as "Working...")
+      ctx.ui.setWorkingMessage("Thinking...");
 
       let planText;
       try {
         if (REASONING_MODEL) {
-          // Use separate reasoning model via direct API call
-          console.log("Using reasoning model:", REASONING_MODEL.modelId, "at", REASONING_MODEL.baseUrl);
+          // Use separate reasoning model via direct API call          
           planText = await callReasoningModel(
             REASONING_MODEL,
             PLANNING_PROMPT,
@@ -207,20 +205,24 @@ export default function(api) {
           planText = extractContent(response);
         }
       } catch (err) {
+        // Restore default working message on error
+        ctx.ui.setWorkingMessage();
         ctx.ui.notify("Failed to generate plan: " + (err.message || err), "error");
         planningInProgress = false;
         // Continue without plan on error
         return { action: "continue" };
+      } finally {
+        // Always restore default working message after planning completes
+        ctx.ui.setWorkingMessage();
       }
 
-      // Validate planText
+      // Validate planText - silently proceed if empty (no warning message)
       if (!planText || typeof planText !== "string" || planText.trim().length === 0) {
-        ctx.ui.notify("Empty plan response, proceeding without plan", "warning");
         planningInProgress = false;
         return { action: "continue" };
       }
 
-      // Log the plan to console for visibility
+      // Log the plan to console for visibility (only if not empty)
       console.log("\\n" + formatPlanDisplay(planText) + "\\n");
 
       // Modify the event text directly with plan context
@@ -234,6 +236,8 @@ export default function(api) {
       return { action: "continue" };
 
     } catch (err) {
+      // Restore default working message on error
+      ctx.ui.setWorkingMessage();
       ctx.ui.notify("Planning error: " + (err.message || err), "error");
       planningInProgress = false;
       return { action: "continue" };
