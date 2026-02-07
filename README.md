@@ -3,13 +3,13 @@
 A lightweight, terminal-based AI coding agent powered by local LLMs or cloud providers.
 
 ```
-  [36m██████  ██[0m  [34m██████ ██   ██[0m  [35m██████  ██████  ███████[0m
-  [36m██   ██ ██[0m [34m██      ██  ██[0m  [35m██    ██ ██   ██ ██[0m
-  [36m██████  ██[0m [34m██      █████[0m   [35m██    ██ ██   ██ █████[0m
-  [36m██   ██ ██[0m [34m██      ██  ██[0m  [35m██    ██ ██   ██ ██[0m
-  [36m██   ██ ██[0m  [34m██████ ██   ██[0m  [35m██████  ██████  ███████[0m
+  ██████  ██  ██████ ██   ██  ██████  ██████  ███████
+  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██
+  ██████  ██ ██      █████   ██    ██ ██   ██ █████
+  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██
+  ██   ██ ██  ██████ ██   ██  ██████  ██████  ███████
 
-  [33mType a message to start. Use / for commands.[0m
+  Type a message to start. Use / for commands.
 ```
 
 <p align="center">
