@@ -120,10 +120,8 @@ const BRANDING_EXTENSION_SOURCE = `export default function(api) {
 
   api.registerCommand("clear", {
     description: "Clear conversation and start fresh",
-    handler: async () => {
-      if (sessionRef) {
-        await sessionRef.newSession();
-      }
+    handler: async (_args, ctx) => {
+      await ctx.newSession();
     }
   });
 }
