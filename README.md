@@ -105,10 +105,10 @@ Inside an interactive session, use these slash commands:
 
 rickode can use the following tools automatically when needed:
 
-| Tool | Description |
-|------|-------------|
+|  Tool  | Description |
+|--------|-------------|
 | `read` | Read file contents with line number ranges |
-| `write` | Create or overwrite files with diff preview |
+| `write`| Create or overwrite files with diff preview |
 | `edit` | Surgical search-and-replace (must match exactly once) |
 | `bash` | Execute shell commands in current directory |
 | `grep` | Pattern search across codebase (excludes node_modules, .git, etc.) |
@@ -131,11 +131,69 @@ Config is stored in `~/.rickode/config.json`:
 
 ```json
 {
+  "models": [
+    {
+      "id": "qwen3-coder-next-mlx",
+      "type": "long-context",
+      "provider": "lm-studio",
+      "providerUrl": "http://127.0.0.1:1234/v1"
+    },
+    {
+      "id": "openai/gpt-oss-20b",
+      "type": "reasoning",
+      "provider": "lm-studio",
+      "providerUrl": "http://127.0.0.1:1234/v1"
+    }
+  ],
   "provider": "lm-studio",
   "lmstudioUrl": "http://127.0.0.1:1234/v1",
-  "model": null
+  "model": "qwen3-coder-next-mlx"
 }
 ```
+
+### Configuration Options
+
+| Field         | Description |
+|---------------|-------------|
+| `models`      | Array of model configurations (required) |
+| `id`          | Model identifier from LM Studio or provider |
+| `type`        | `"long-context"` for coding, `"reasoning"` for planning (optional) |
+| `provider`    | Provider name (`lm-studio`, `anthropic`, `openai`, `google`) |
+| `providerUrl` | API endpoint URL for the provider |
+| `provider`    | Default provider name |
+| `lmstudioUrl` | LM Studio server URL (for backward compatibility) |
+| `model`       | Default model ID to use |
+
+### Model Types
+
+- **long-context**: Primary model for coding tasks, file operations, and tool usage. Should have a large context window (32K+ tokens recommended). Examples: Qwen-2.5-Coder-32B, Claude Sonnet, GPT-4.
+- **reasoning**: Optional model for generating execution plans before tasks. Should be fast at reasoning. Examples: DeepSeek-R1, o1-mini, Claude Opus.
+
+### LM Studio Setup
+
+1. Download and install [LM Studio](https://lmstudio.ai/)
+2. Load a model from the LM Studio model hub
+3. Start the local server on port 1234 (default)
+4. Run `rickode setup` or manually edit `config.json`
+
+### Cloud Provider Setup
+
+For Anthropic, OpenAI, or Google:
+
+```json
+{
+  "models": [
+    {
+      "id": "claude-sonnet-4-0",
+      "type": "long-context",
+      "provider": "anthropic"
+    }
+  ],
+  "provider": "anthropic"
+}
+```
+
+API keys are stored in `~/.rickode/auth.json`.
 
 ## Environment
 

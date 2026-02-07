@@ -1,6 +1,6 @@
 import { homedir } from "os";
 import { join } from "path";
-import { mkdirSync, writeFileSync } from "fs";
+import { mkdirSync, writeFileSync, unlinkSync, existsSync } from "fs";
 import type { Model } from "@mariozechner/pi-ai";
 import {
   createAgentSession as piCreateAgentSession,
@@ -10,33 +10,56 @@ import {
   type AgentSession,
   type CreateAgentSessionResult,
 } from "@mariozechner/pi-coding-agent";
+import { createPlanningExtensionSource } from "./extensions/planning-extension.js";
 
 const AGENT_DIR = join(homedir(), ".rickode");
+
+export interface ReasoningModelConfig {
+  baseUrl: string;
+  modelId: string;
+}
 
 export interface CreateSessionOptions {
   model: Model<any>;
   cwd: string;
   readonly?: boolean;
   continueSession?: boolean;
+  disablePlanning?: boolean;
+  reasoningModel?: ReasoningModelConfig;
 }
 
 /**
- * Write the Rickode branding extension to the agent extensions directory.
- * This extension sets the ASCII art header and registers /exit + /clear commands.
+ * Write the Rickode extensions to the agent extensions directory.
+ * - Branding extension: ASCII art header, /exit and /clear commands
+ * - Planning extension: Automatic plan generation before task execution
  */
-function ensureBrandingExtension(): void {
+function ensureExtensions(
+  disablePlanning: boolean,
+  reasoningModel?: ReasoningModelConfig
+): void {
   const extDir = join(AGENT_DIR, "extensions");
   mkdirSync(extDir, { recursive: true });
-  writeFileSync(join(extDir, "rickode-branding.js"), EXTENSION_SOURCE);
+  writeFileSync(join(extDir, "rickode-branding.js"), BRANDING_EXTENSION_SOURCE);
+
+  const planningExtPath = join(extDir, "rickode-planning.js");
+  if (disablePlanning) {
+    // Remove planning extension if it exists and planning is disabled
+    if (existsSync(planningExtPath)) {
+      unlinkSync(planningExtPath);
+    }
+  } else {
+    const planningSource = createPlanningExtensionSource(reasoningModel);
+    writeFileSync(planningExtPath, planningSource);
+  }
 }
 
 export async function createSession(
   options: CreateSessionOptions
 ): Promise<CreateAgentSessionResult> {
-  const { model, cwd, readonly: isReadonly, continueSession } = options;
+  const { model, cwd, readonly: isReadonly, continueSession, disablePlanning, reasoningModel } = options;
 
-  // Install the branding extension before session creation
-  ensureBrandingExtension();
+  // Install extensions before session creation
+  ensureExtensions(disablePlanning ?? false, reasoningModel);
 
   const sessionManager = continueSession
     ? SessionManager.continueRecent(cwd)
@@ -58,9 +81,9 @@ export async function createSession(
 export type { AgentSession };
 
 // ---------------------------------------------------------------------------
-// Extension source (written to ~/.rickode/extensions/rickode-branding.js)
+// Branding extension source (written to ~/.rickode/extensions/rickode-branding.js)
 // ---------------------------------------------------------------------------
-const EXTENSION_SOURCE = `export default function(api) {
+const BRANDING_EXTENSION_SOURCE = `export default function(api) {
   let sessionRef = null;
 
   api.on("session_start", async (_event, ctx) => {

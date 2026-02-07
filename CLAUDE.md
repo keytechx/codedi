@@ -123,8 +123,15 @@ interface ChatMessage {
 
 There is currently no test suite. No test framework is configured.
 
+## Model Configuration
+
+richcode supports two model types:
+- **long-context**: The primary model for coding tasks, file operations, and tool usage. Should have a large context window (32K+ tokens recommended). Examples: Qwen-2.5-Coder-32B, Claude Sonnet, GPT-4.
+- **reasoning**: Optional model for generating execution plans before tasks. Should be fast at reasoning. Examples: DeepSeek-R1, o1-mini, Claude Opus.
+
+The reasoning model is used ONLY for the planning step (via the planning extension). All actual coding work uses the long-context model.
+
 ## Git
 
 - Main branch: `main`
-- Current branch: `agent-toolkit`
-- Single initial commit so far
+- Current branch: `feature/add-reasoning-model`
