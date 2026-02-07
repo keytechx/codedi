@@ -20,6 +20,78 @@ function ask(rl: ReturnType<typeof createInterface>, question: string): Promise<
   });
 }
 
+/**
+ * Interactive arrow-key selector.
+ * Renders a list of options, highlights the current selection, and
+ * returns the chosen item when the user presses Enter.
+ */
+async function selectWithArrows<T extends string>(
+  items: T[],
+  label: string
+): Promise<T> {
+  return new Promise((resolve) => {
+    let selected = 0;
+
+    const render = () => {
+      // Move cursor up to overwrite previous render (skip on first render)
+      if (rendered) {
+        process.stdout.write(`\x1b[${items.length}A`);
+      }
+      items.forEach((item, i) => {
+        const cursor = i === selected ? chalk.cyan("❯") : " ";
+        const text = i === selected ? chalk.cyan(item) : chalk.dim(item);
+        process.stdout.write(`\x1b[2K    ${cursor} ${text}\n`);
+      });
+    };
+
+    let rendered = false;
+    console.log(label);
+    render();
+    rendered = true;
+
+    const stdin = process.stdin;
+    const wasRaw = stdin.isRaw;
+    const wasPaused = stdin.isPaused();
+    stdin.setRawMode(true);
+    stdin.resume();
+
+    const restore = () => {
+      stdin.setRawMode(wasRaw ?? false);
+      if (wasPaused) stdin.pause();
+    };
+
+    const onData = (key: Buffer) => {
+      const s = key.toString();
+
+      // Up arrow or k
+      if (s === "\x1b[A" || s === "k") {
+        selected = (selected - 1 + items.length) % items.length;
+        render();
+      }
+      // Down arrow or j
+      else if (s === "\x1b[B" || s === "j") {
+        selected = (selected + 1) % items.length;
+        render();
+      }
+      // Enter
+      else if (s === "\r" || s === "\n") {
+        stdin.removeListener("data", onData);
+        restore();
+        console.log();
+        resolve(items[selected]);
+      }
+      // Ctrl+C
+      else if (s === "\x03") {
+        stdin.removeListener("data", onData);
+        restore();
+        process.exit(0);
+      }
+    };
+
+    stdin.on("data", onData);
+  });
+}
+
 async function fetchModels(baseUrl: string): Promise<string[]> {
   try {
     const res = await fetch(`${baseUrl}/models`);
@@ -42,38 +114,21 @@ interface ModelSelection {
 }
 
 async function selectModel(
-  rl: ReturnType<typeof createInterface>,
   availableModels: string[],
   provider: string,
   providerUrl: string | undefined,
   purpose: string
 ): Promise<ModelSelection | null> {
   if (availableModels.length === 0) {
-    const manual = await ask(rl, chalk.cyan(`  Enter model ID for ${purpose}: `));
-    if (!manual) {
-      return null;
-    }
-    return { modelId: manual, provider, providerUrl };
+    return null;
   }
 
-  console.log(chalk.green(`\n  Available models for ${purpose}:\n`));
-  availableModels.forEach((m, i) => {
-    console.log(`    ${chalk.bold(String(i + 1))}. ${m}`);
-  });
-
-  const selection = await ask(
-    rl,
-    chalk.cyan(`\n  Select model for ${purpose} (number): `)
+  const selected = await selectWithArrows(
+    availableModels,
+    chalk.green(`\n  Select model for ${purpose}:\n`)
   );
 
-  const idx = parseInt(selection, 10) - 1;
-  if (idx >= 0 && idx < availableModels.length) {
-    return { modelId: availableModels[idx], provider, providerUrl };
-  }
-
-  // If invalid selection, use first model
-  console.log(chalk.yellow(`  Invalid selection, using: ${availableModels[0]}`));
-  return { modelId: availableModels[0], provider, providerUrl };
+  return { modelId: selected, provider, providerUrl };
 }
 
 // ---------------------------------------------------------------------------
@@ -95,9 +150,11 @@ async function setupLocalProvider(
   if (models.length === 0) {
     console.log(
       chalk.yellow(
-        `  No models found. Make sure ${displayName} is running with a model loaded.`
+        `\n  No models found. Make sure ${displayName} is running with a model loaded.`
       )
     );
+    console.log(chalk.yellow("  Aborting setup.\n"));
+    return [];
   }
 
   const configuredModels: ModelConfig[] = [];
@@ -106,10 +163,10 @@ async function setupLocalProvider(
   console.log(chalk.bold("\n  Step 1: Configure long-context model\n"));
   console.log(chalk.dim("  This model handles coding tasks, file operations, and tool usage."));
   console.log(chalk.dim("  Recommended: Models with large context windows (32K+ tokens)\n"));
-  const defaultModel = await selectModel(rl, models, provider, baseUrl, "long-context (coding)");
+  const defaultModel = await selectModel(models, provider, baseUrl, "long-context (coding)");
 
   if (!defaultModel) {
-    console.log(chalk.red("  No default model specified. Aborting setup."));
+    console.log(chalk.red("  No model selected. Aborting setup."));
     return [];
   }
 
@@ -130,16 +187,16 @@ async function setupLocalProvider(
   );
 
   if (setupReasoning.toLowerCase() === "y" || setupReasoning.toLowerCase() === "yes") {
-    // Check if user wants to use a different URL for reasoning model
-    const differentUrl = await ask(
+    // Check if user wants to use the same URL for reasoning model
+    const sameUrl = await ask(
       rl,
-      chalk.cyan(`  Use different URL for reasoning model? [y/N]: `)
+      chalk.cyan(`  Use same URL for reasoning model? [Y/n]: `)
     );
 
     let reasoningUrl = baseUrl;
     let reasoningModels = models;
 
-    if (differentUrl.toLowerCase() === "y" || differentUrl.toLowerCase() === "yes") {
+    if (sameUrl.toLowerCase() === "n" || sameUrl.toLowerCase() === "no") {
       const newUrl = await ask(rl, chalk.cyan(`  Reasoning model URL [${defaultUrl}]: `));
       reasoningUrl = newUrl || defaultUrl;
 
@@ -147,7 +204,8 @@ async function setupLocalProvider(
         console.log(chalk.dim("\n  Discovering models from reasoning endpoint..."));
         reasoningModels = await fetchModels(reasoningUrl);
         if (reasoningModels.length === 0) {
-          console.log(chalk.yellow("  No models found at reasoning endpoint."));
+          console.log(chalk.yellow("  No models found at reasoning endpoint. Skipping."));
+          reasoningModels = [];
         }
       }
     }
@@ -157,7 +215,6 @@ async function setupLocalProvider(
     const reasoningOptions = [...otherModels, defaultModel.modelId]; // Add default at end as option
 
     const reasoningModel = await selectModel(
-      rl,
       reasoningOptions,
       provider,
       reasoningUrl,
@@ -233,19 +290,11 @@ export async function runSetup(): Promise<void> {
   });
 
   try {
-    console.log("  Select your local LLM provider:\n");
-    const providers = ["lm-studio", "ollama"];
-    providers.forEach((p, i) => {
-      const label = i === 0 ? `${p} (default)` : p;
-      console.log(`    ${chalk.bold(String(i + 1))}. ${label}`);
-    });
-
-    const providerAnswer = await ask(rl, chalk.cyan("\n  Provider [1]: "));
-    const providerIdx = providerAnswer ? parseInt(providerAnswer, 10) - 1 : 0;
-    const provider =
-      providerIdx >= 0 && providerIdx < providers.length
-        ? providers[providerIdx]
-        : providers[0];
+    const providers = ["lm-studio", "ollama"] as const;
+    const provider = await selectWithArrows(
+      [...providers],
+      "  Select your local LLM provider:\n"
+    );
 
     console.log(chalk.dim(`\n  Using provider: ${provider}\n`));
 
