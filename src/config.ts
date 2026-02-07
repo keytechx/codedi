@@ -2,7 +2,7 @@ import { homedir } from "os";
 import { join } from "path";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "fs";
 
-export type ModelType = "default" | "reasoning";
+export type ModelType = "long-context" | "reasoning";
 
 export interface ModelConfig {
   id: string;
@@ -55,11 +55,11 @@ export function getModelByType(
 }
 
 /**
- * Get the default model from config.
- * Falls back to first model if no explicit default is set.
+ * Get the long-context model from config.
+ * Falls back to first model if no explicit long-context model is set.
  */
 export function getDefaultModel(config: RickodeConfig): ModelConfig | undefined {
-  return getModelByType(config, "default") || config.models[0];
+  return getModelByType(config, "long-context") || config.models[0];
 }
 
 /**

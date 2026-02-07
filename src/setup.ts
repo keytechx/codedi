@@ -98,9 +98,11 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
 
   const configuredModels: ModelConfig[] = [];
 
-  // Step 1: Select default (coding) model
-  console.log(chalk.bold("\n  Step 1: Configure default model (for coding tasks)\n"));
-  const defaultModel = await selectModel(rl, models, "lm-studio", baseUrl, "coding");
+  // Step 1: Select long-context model (for coding tasks)
+  console.log(chalk.bold("\n  Step 1: Configure long-context model\n"));
+  console.log(chalk.dim("  This model handles coding tasks, file operations, and tool usage."));
+  console.log(chalk.dim("  Recommended: Models with large context windows (32K+ tokens)\n"));
+  const defaultModel = await selectModel(rl, models, "lm-studio", baseUrl, "long-context (coding)");
 
   if (!defaultModel) {
     console.log(chalk.red("  No default model specified. Aborting setup."));
@@ -109,13 +111,15 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
 
   configuredModels.push({
     id: defaultModel.modelId,
-    type: "default",
+    type: "long-context",
     provider: defaultModel.provider,
     providerUrl: defaultModel.providerUrl,
   });
 
   // Step 2: Optionally configure reasoning model
-  console.log(chalk.bold("\n  Step 2: Configure reasoning model (for planning tasks)\n"));
+  console.log(chalk.bold("\n  Step 2: Configure reasoning model (optional)\n"));
+  console.log(chalk.dim("  This model generates execution plans before coding tasks."));
+  console.log(chalk.dim("  Recommended: Fast reasoning models (DeepSeek-R1, o1-mini, etc.)\n"));
   const setupReasoning = await ask(
     rl,
     chalk.cyan("  Configure a separate reasoning model? [y/N]: ")
@@ -168,7 +172,7 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
       console.log(chalk.dim("\n  Using same model for reasoning (no separate config needed)."));
     }
   } else {
-    console.log(chalk.dim("  Skipping reasoning model setup (will use default model)."));
+    console.log(chalk.dim("  Skipping reasoning model setup (will use long-context model for planning)."));
   }
 
   // Write models.json for pi-ai compatibility
@@ -192,23 +196,27 @@ async function setupCloudProvider(
 
   const configuredModels: ModelConfig[] = [];
 
-  // Step 1: Configure default model
-  console.log(chalk.bold("\n  Step 1: Configure default model (for coding tasks)\n"));
+  // Step 1: Configure long-context model
+  console.log(chalk.bold("\n  Step 1: Configure long-context model\n"));
+  console.log(chalk.dim("  This model handles coding tasks, file operations, and tool usage."));
+  console.log(chalk.dim("  Recommended: Models with large context windows (32K+ tokens)\n"));
   const defaultModelId = await ask(
     rl,
-    chalk.cyan("  Default model ID (or Enter for provider default): ")
+    chalk.cyan("  Long-context model ID (or Enter for provider default): ")
   );
 
   if (defaultModelId) {
     configuredModels.push({
       id: defaultModelId,
-      type: "default",
+      type: "long-context",
       provider,
     });
   }
 
   // Step 2: Optionally configure reasoning model
-  console.log(chalk.bold("\n  Step 2: Configure reasoning model (for planning tasks)\n"));
+  console.log(chalk.bold("\n  Step 2: Configure reasoning model (optional)\n"));
+  console.log(chalk.dim("  This model generates execution plans before coding tasks."));
+  console.log(chalk.dim("  Recommended: Fast reasoning models (DeepSeek-R1, o1-mini, etc.)\n"));
   const setupReasoning = await ask(
     rl,
     chalk.cyan("  Configure a separate reasoning model? [y/N]: ")
@@ -231,7 +239,7 @@ async function setupCloudProvider(
       console.log(chalk.dim("\n  Using same model for reasoning (no separate config needed)."));
     }
   } else {
-    console.log(chalk.dim("  Skipping reasoning model setup (will use default model)."));
+    console.log(chalk.dim("  Skipping reasoning model setup (will use long-context model for planning)."));
   }
 
   console.log(chalk.green(`\n  ${provider} configured successfully.`));
@@ -338,7 +346,9 @@ export async function runSetup(): Promise<void> {
       // Summary
       console.log(chalk.bold("\n  Configuration summary:\n"));
       configuredModels.forEach((m) => {
-        const typeLabel = m.type === "reasoning" ? "reasoning" : "default (coding)";
+        const typeLabel = m.type === "reasoning"
+          ? "reasoning (planning)"
+          : "long-context (coding)";
         console.log(`    • ${m.id} [${typeLabel}]`);
       });
 

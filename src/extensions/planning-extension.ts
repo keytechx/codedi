@@ -26,20 +26,18 @@ export function createPlanningExtensionSource(
   return `
 ${reasoningConfig}
 
-const PLANNING_PROMPT = \`You are a planning assistant for a coding agent. Given a coding task, create a clear, actionable plan.
+const PLANNING_PROMPT = \`You are a planning assistant. Given a coding task, create a clear, concise execution plan.
 
-For each step provide:
-1. A brief action (what to do)
-2. Reasoning (why this step is needed)
+Output a brief summary followed by 3-5 numbered steps.
 
-IMPORTANT: Respond ONLY with numbered steps in this exact format:
-1. [Action]
-   → [Reasoning]
+Format:
+**Plan:** [One sentence describing the approach]
 
-2. [Action]
-   → [Reasoning]
+1. [Step 1 - be specific and actionable]
+2. [Step 2]
+3. [Step 3]
 
-Keep to 3-7 steps. Be concise. Do not include any other text before or after the steps.\`;
+Be concise and focus on WHAT to do, not WHY. No explanations, no thinking process, no extra text.\`;
 
 // Use a unique marker that won't appear in normal text
 const PLAN_MARKER = "[[RICKODE_PLAN]]";
@@ -88,48 +86,60 @@ function formatPlanDisplay(planText) {
   if (!planText || typeof planText !== "string") {
     return "No plan generated";
   }
-  const lines = planText.split("\\n").filter(l => l.trim());
+
+  // Clean up the text - remove extra whitespace and empty lines
+  const lines = planText
+    .split("\\n")
+    .map(l => l.trim())
+    .filter(l => l.length > 0);
+
   if (lines.length === 0) {
     return "No plan generated";
   }
-  const boxWidth = Math.min(70, Math.max(...lines.map(l => l.length)) + 4);
 
-  const top = "┌─ PLAN " + "─".repeat(Math.max(0, boxWidth - 9)) + "┐";
-  const bottom = "└" + "─".repeat(Math.max(0, boxWidth - 2)) + "┘";
-
-  const contentLines = lines.map(line => {
-    const padded = line.substring(0, boxWidth - 4).padEnd(boxWidth - 4);
-    return "│ " + padded + " │";
-  });
-
-  return [top, ...contentLines, bottom].join("\\n");
+  // Simple format without box - just indent the plan
+  return "\\n📋 " + lines.join("\\n   ") + "\\n";
 }
 
 /**
  * Call the reasoning model directly via HTTP API.
  */
 async function callReasoningModel(config, systemPrompt, userPrompt) {
+  const requestBody = {
+    model: config.modelId,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ],
+    temperature: 0.3,
+    max_tokens: 1000,
+    stream: false
+  };
+
   const response = await fetch(config.baseUrl + "/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: config.modelId,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ],
-      temperature: 0.3,
-      max_tokens: 1000,
-      stream: false
-    })
+    body: JSON.stringify(requestBody)
   });
 
   if (!response.ok) {
-    throw new Error("Reasoning model API error: " + response.status);
+    let errorMsg = "HTTP " + response.status;
+    try {
+      const errorData = await response.json();
+      errorMsg += ": " + (errorData.error?.message || errorData.message || JSON.stringify(errorData));
+    } catch {
+      errorMsg += ": " + (await response.text());
+    }
+    throw new Error(errorMsg);
   }
 
   const data = await response.json();
-  return data.choices?.[0]?.message?.content || "";
+  let content = data.choices?.[0]?.message?.content || "";
+
+  // Strip <think>...</think> tags if present (common in reasoning models)
+  content = content.replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();
+
+  return content;
 }
 
 /**
@@ -172,12 +182,13 @@ export default function(api) {
 
     try {
       // Show planning status
-      ctx.ui.notify("Generating plan...", "info");
+      ctx.ui.notify("Thinking...", "info");
 
       let planText;
       try {
         if (REASONING_MODEL) {
           // Use separate reasoning model via direct API call
+          console.log("Using reasoning model:", REASONING_MODEL.modelId, "at", REASONING_MODEL.baseUrl);
           planText = await callReasoningModel(
             REASONING_MODEL,
             PLANNING_PROMPT,
