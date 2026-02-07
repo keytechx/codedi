@@ -13,7 +13,10 @@ import { createSession } from "./agent.js";
 import { runApp } from "./tui/app.js";
 import { runSetup } from "./setup.js";
 
-const DEFAULT_LM_STUDIO_URL = "http://127.0.0.1:1234/v1";
+const DEFAULT_PROVIDER_URLS: Record<string, string> = {
+  "lm-studio": "http://127.0.0.1:1234/v1",
+  "ollama": "http://127.0.0.1:11434/v1",
+};
 
 const program = new Command();
 
@@ -26,9 +29,9 @@ program
   .option("-m, --model <model>", "Model name/ID (overrides config)")
   .option(
     "-P, --provider <provider>",
-    "LLM provider (lm-studio, anthropic, openai, google, etc.)"
+    "LLM provider (lm-studio, ollama)"
   )
-  .option("-u, --url <url>", "API endpoint URL (for lm-studio/custom providers)")
+  .option("-u, --url <url>", "API endpoint URL (for lm-studio/ollama)")
   .option("-c, --continue", "Continue the last session")
   .option("-r, --readonly", "Read-only mode (no write/bash tools)")
   .option("-p, --print <prompt>", "One-shot mode: print response and exit")
@@ -64,7 +67,7 @@ program
         reasoningModelConfig.id !== defaultModelConfig?.id
       ) {
         reasoningModel = {
-          baseUrl: reasoningModelConfig.providerUrl || DEFAULT_LM_STUDIO_URL,
+          baseUrl: reasoningModelConfig.providerUrl || DEFAULT_PROVIDER_URLS[reasoningModelConfig.provider] || DEFAULT_PROVIDER_URLS["lm-studio"],
           modelId: reasoningModelConfig.id,
         };
       }

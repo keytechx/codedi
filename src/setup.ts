@@ -1,5 +1,5 @@
 import { createInterface } from "readline";
-import { readFileSync, writeFileSync, chmodSync, mkdirSync, existsSync } from "fs";
+import { writeFileSync, mkdirSync, existsSync } from "fs";
 import { join } from "path";
 import chalk from "chalk";
 import {
@@ -20,7 +20,7 @@ function ask(rl: ReturnType<typeof createInterface>, question: string): Promise<
   });
 }
 
-async function fetchLMStudioModels(baseUrl: string): Promise<string[]> {
+async function fetchModels(baseUrl: string): Promise<string[]> {
   try {
     const res = await fetch(`${baseUrl}/models`);
     if (!res.ok) return [];
@@ -80,18 +80,22 @@ async function selectModel(
 // Provider-specific flows
 // ---------------------------------------------------------------------------
 
-async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<ModelConfig[]> {
-  const defaultUrl = "http://127.0.0.1:1234/v1";
-  const urlAnswer = await ask(rl, chalk.cyan(`  LM Studio URL [${defaultUrl}]: `));
+async function setupLocalProvider(
+  rl: ReturnType<typeof createInterface>,
+  provider: string,
+  defaultUrl: string,
+  displayName: string
+): Promise<ModelConfig[]> {
+  const urlAnswer = await ask(rl, chalk.cyan(`  ${displayName} URL [${defaultUrl}]: `));
   const baseUrl = urlAnswer || defaultUrl;
 
-  console.log(chalk.dim("\n  Discovering models from LM Studio..."));
-  const models = await fetchLMStudioModels(baseUrl);
+  console.log(chalk.dim(`\n  Discovering models from ${displayName}...`));
+  const models = await fetchModels(baseUrl);
 
   if (models.length === 0) {
     console.log(
       chalk.yellow(
-        "  No models found. Make sure LM Studio is running with a model loaded."
+        `  No models found. Make sure ${displayName} is running with a model loaded.`
       )
     );
   }
@@ -102,7 +106,7 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
   console.log(chalk.bold("\n  Step 1: Configure long-context model\n"));
   console.log(chalk.dim("  This model handles coding tasks, file operations, and tool usage."));
   console.log(chalk.dim("  Recommended: Models with large context windows (32K+ tokens)\n"));
-  const defaultModel = await selectModel(rl, models, "lm-studio", baseUrl, "long-context (coding)");
+  const defaultModel = await selectModel(rl, models, provider, baseUrl, "long-context (coding)");
 
   if (!defaultModel) {
     console.log(chalk.red("  No default model specified. Aborting setup."));
@@ -141,7 +145,7 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
 
       if (reasoningUrl !== baseUrl) {
         console.log(chalk.dim("\n  Discovering models from reasoning endpoint..."));
-        reasoningModels = await fetchLMStudioModels(reasoningUrl);
+        reasoningModels = await fetchModels(reasoningUrl);
         if (reasoningModels.length === 0) {
           console.log(chalk.yellow("  No models found at reasoning endpoint."));
         }
@@ -155,7 +159,7 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
     const reasoningModel = await selectModel(
       rl,
       reasoningOptions,
-      "lm-studio",
+      provider,
       reasoningUrl,
       "reasoning/planning"
     );
@@ -177,72 +181,8 @@ async function setupLMStudio(rl: ReturnType<typeof createInterface>): Promise<Mo
 
   // Write models.json for pi-ai compatibility
   const allModelIds = configuredModels.map((m) => m.id);
-  writeModelsJson(baseUrl, allModelIds);
+  writeModelsJson(provider, baseUrl, allModelIds);
 
-  return configuredModels;
-}
-
-async function setupCloudProvider(
-  rl: ReturnType<typeof createInterface>,
-  provider: string
-): Promise<ModelConfig[]> {
-  const apiKey = await ask(rl, chalk.cyan(`  ${provider} API key: `));
-  if (!apiKey) {
-    console.log(chalk.red("  No API key provided. Aborting setup."));
-    return [];
-  }
-
-  writeAuthJson(provider, apiKey);
-
-  const configuredModels: ModelConfig[] = [];
-
-  // Step 1: Configure long-context model
-  console.log(chalk.bold("\n  Step 1: Configure long-context model\n"));
-  console.log(chalk.dim("  This model handles coding tasks, file operations, and tool usage."));
-  console.log(chalk.dim("  Recommended: Models with large context windows (32K+ tokens)\n"));
-  const defaultModelId = await ask(
-    rl,
-    chalk.cyan("  Long-context model ID (or Enter for provider default): ")
-  );
-
-  if (defaultModelId) {
-    configuredModels.push({
-      id: defaultModelId,
-      type: "long-context",
-      provider,
-    });
-  }
-
-  // Step 2: Optionally configure reasoning model
-  console.log(chalk.bold("\n  Step 2: Configure reasoning model (optional)\n"));
-  console.log(chalk.dim("  This model generates execution plans before coding tasks."));
-  console.log(chalk.dim("  Recommended: Fast reasoning models (DeepSeek-R1, o1-mini, etc.)\n"));
-  const setupReasoning = await ask(
-    rl,
-    chalk.cyan("  Configure a separate reasoning model? [y/N]: ")
-  );
-
-  if (setupReasoning.toLowerCase() === "y" || setupReasoning.toLowerCase() === "yes") {
-    const reasoningModelId = await ask(
-      rl,
-      chalk.cyan("  Reasoning model ID: ")
-    );
-
-    if (reasoningModelId && reasoningModelId !== defaultModelId) {
-      configuredModels.push({
-        id: reasoningModelId,
-        type: "reasoning",
-        provider,
-      });
-      console.log(chalk.green(`\n  Reasoning model configured: ${reasoningModelId}`));
-    } else if (reasoningModelId) {
-      console.log(chalk.dim("\n  Using same model for reasoning (no separate config needed)."));
-    }
-  } else {
-    console.log(chalk.dim("  Skipping reasoning model setup (will use long-context model for planning)."));
-  }
-
-  console.log(chalk.green(`\n  ${provider} configured successfully.`));
   return configuredModels;
 }
 
@@ -250,7 +190,7 @@ async function setupCloudProvider(
 // File writers
 // ---------------------------------------------------------------------------
 
-function writeModelsJson(baseUrl: string, modelIds: string[]): void {
+function writeModelsJson(provider: string, baseUrl: string, modelIds: string[]): void {
   const configDir = getConfigDir();
   if (!existsSync(configDir)) {
     mkdirSync(configDir, { recursive: true });
@@ -260,8 +200,8 @@ function writeModelsJson(baseUrl: string, modelIds: string[]): void {
 
   const data = {
     providers: {
-      "lm-studio": {
-        apiKey: "lm-studio",
+      [provider]: {
+        apiKey: provider,
         baseUrl,
         api: "openai-completions",
         models: modelsArray,
@@ -271,29 +211,6 @@ function writeModelsJson(baseUrl: string, modelIds: string[]): void {
 
   writeFileSync(getModelsJsonPath(), JSON.stringify(data, null, 2));
   console.log(chalk.dim(`  Wrote ${getModelsJsonPath()}`));
-}
-
-function writeAuthJson(provider: string, apiKey: string): void {
-  const configDir = getConfigDir();
-  if (!existsSync(configDir)) {
-    mkdirSync(configDir, { recursive: true });
-  }
-
-  const authPath = join(configDir, "auth.json");
-
-  // Read existing auth if present to preserve other providers
-  let existing: Record<string, string> = {};
-  try {
-    const raw = readFileSync(authPath, "utf-8");
-    existing = JSON.parse(raw);
-  } catch {
-    // ignore
-  }
-
-  existing[provider] = apiKey;
-  writeFileSync(authPath, JSON.stringify(existing, null, 2));
-  chmodSync(authPath, 0o600);
-  console.log(chalk.dim(`  Wrote ${authPath} (permissions: 0600)`));
 }
 
 function saveSetupConfigFromModels(models: ModelConfig[]): void {
@@ -316,8 +233,8 @@ export async function runSetup(): Promise<void> {
   });
 
   try {
-    console.log("  Select your LLM provider:\n");
-    const providers = ["lm-studio", "anthropic", "openai", "google"];
+    console.log("  Select your local LLM provider:\n");
+    const providers = ["lm-studio", "ollama"];
     providers.forEach((p, i) => {
       const label = i === 0 ? `${p} (default)` : p;
       console.log(`    ${chalk.bold(String(i + 1))}. ${label}`);
@@ -335,9 +252,9 @@ export async function runSetup(): Promise<void> {
     let configuredModels: ModelConfig[];
 
     if (provider === "lm-studio") {
-      configuredModels = await setupLMStudio(rl);
+      configuredModels = await setupLocalProvider(rl, "lm-studio", "http://127.0.0.1:1234/v1", "LM Studio");
     } else {
-      configuredModels = await setupCloudProvider(rl, provider);
+      configuredModels = await setupLocalProvider(rl, "ollama", "http://127.0.0.1:11434/v1", "Ollama");
     }
 
     if (configuredModels.length > 0) {
