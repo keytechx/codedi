@@ -33,10 +33,8 @@ A lightweight, terminal-based AI coding agent powered by local LLMs or cloud pro
 
 ```bash
 # Prerequisites: Node.js 18+
-npm install -g rickode
-
-# Or clone and build locally
-git clone https://github.com/yourusername/rickode.git
+# Clone and build locally
+git clone https://github.com/keytechx/rickode.git
 cd rickode
 npm install
 npm run build
