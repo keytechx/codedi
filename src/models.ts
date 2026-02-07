@@ -1,13 +1,12 @@
 import type { Model } from "@mariozechner/pi-ai";
-import { getModel, getModels } from "@mariozechner/pi-ai";
 
 /**
- * Create a Model object for an LM Studio model.
- * Uses the openai-completions API since LM Studio is OpenAI-compatible.
+ * Create a Model object for a local OpenAI-compatible provider (LM Studio, Ollama, etc.).
  */
-export function createLMStudioModel(
+export function createLocalModel(
   id: string,
   baseUrl: string,
+  provider: string = "lm-studio",
   contextWindow: number = 128000,
   maxTokens: number = 16384
 ): Model<"openai-completions"> {
@@ -15,7 +14,7 @@ export function createLMStudioModel(
     id,
     name: id,
     api: "openai-completions",
-    provider: "lm-studio",
+    provider,
     baseUrl,
     reasoning: false,
     input: ["text"],
@@ -35,9 +34,9 @@ export function createLMStudioModel(
 }
 
 /**
- * Auto-discover the first loaded model from LM Studio.
+ * Auto-discover the first loaded model from a local provider (LM Studio, Ollama, etc.).
  */
-export async function discoverLMStudioModel(
+export async function discoverLocalModel(
   baseUrl: string
 ): Promise<string | null> {
   try {
@@ -53,11 +52,15 @@ export async function discoverLMStudioModel(
   }
 }
 
+const LOCAL_PROVIDERS: Record<string, string> = {
+  "lm-studio": "http://127.0.0.1:1234/v1",
+  "ollama": "http://127.0.0.1:11434/v1",
+};
+
 /**
  * Resolve a model based on provider and model ID.
  *
- * For LM Studio: auto-discovers or uses provided model ID.
- * For cloud providers: uses pi-ai's getModel().
+ * For local providers (LM Studio, Ollama): auto-discovers or uses provided model ID.
  */
 export async function resolveModel(options: {
   provider: string;
@@ -66,32 +69,26 @@ export async function resolveModel(options: {
 }): Promise<Model<any>> {
   const { provider, modelId, url } = options;
 
-  if (provider === "lm-studio") {
-    const baseUrl = url || "http://127.0.0.1:1234/v1";
+  const defaultUrl = LOCAL_PROVIDERS[provider];
+  if (defaultUrl) {
+    const baseUrl = url || defaultUrl;
     let id: string | undefined = modelId;
 
     if (!id) {
-      id = (await discoverLMStudioModel(baseUrl)) ?? undefined;
+      id = (await discoverLocalModel(baseUrl)) ?? undefined;
       if (!id) {
+        const displayName = provider === "ollama" ? "Ollama" : "LM Studio";
         throw new Error(
-          `No models loaded in LM Studio at ${baseUrl}. ` +
-            "Make sure LM Studio is running with a model loaded."
+          `No models loaded in ${displayName} at ${baseUrl}. ` +
+            `Make sure ${displayName} is running with a model loaded.`
         );
       }
     }
 
-    return createLMStudioModel(id, baseUrl);
+    return createLocalModel(id, baseUrl, provider);
   }
 
-  // Cloud provider — use pi-ai registry
-  if (!modelId) {
-    // Pick first model for this provider
-    const models = getModels(provider as any);
-    if (models.length === 0) {
-      throw new Error(`No models found for provider "${provider}".`);
-    }
-    return models[0];
-  }
-
-  return getModel(provider as any, modelId as any);
+  throw new Error(
+    `Unknown provider "${provider}". Supported providers: ${Object.keys(LOCAL_PROVIDERS).join(", ")}`
+  );
 }

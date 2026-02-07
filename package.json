@@ -8,12 +8,16 @@
     "rickode": "./bin/rickode"
   },
   "scripts": {
+    "postinstall": "cd pi-mono && npm install && npm run build",
     "build": "tsc",
     "dev": "tsx src/cli.ts",
     "start": "node dist/cli.js"
   },
   "dependencies": {
-    "@mariozechner/pi-coding-agent": "^0.52.6",
+    "@mariozechner/pi-coding-agent": "file:./pi-mono/packages/coding-agent",
+    "@mariozechner/pi-ai": "file:./pi-mono/packages/ai",
+    "@mariozechner/pi-agent-core": "file:./pi-mono/packages/agent",
+    "@mariozechner/pi-tui": "file:./pi-mono/packages/tui",
     "@sinclair/typebox": "^0.34.48",
     "chalk": "^5.3.0",
     "commander": "^12.1.0"
