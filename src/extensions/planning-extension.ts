@@ -41,6 +41,9 @@ IMPORTANT: Respond ONLY with numbered steps in this exact format:
 
 Keep to 3-7 steps. Be concise. Do not include any other text before or after the steps.\`;
 
+// Use a unique marker that won't appear in normal text
+const PLAN_MARKER = "[[RICKODE_PLAN]]";
+
 function shouldSkipPlanning(text) {
   const trimmed = text.trim().toLowerCase();
 
@@ -49,6 +52,9 @@ function shouldSkipPlanning(text) {
 
   // Skip commands (start with /)
   if (trimmed.startsWith("/")) return true;
+
+  // Skip if already has plan marker
+  if (text.includes(PLAN_MARKER)) return true;
 
   // Count words
   const words = trimmed.split(/\\s+/);
@@ -79,7 +85,13 @@ function shouldSkipPlanning(text) {
 }
 
 function formatPlanDisplay(planText) {
+  if (!planText || typeof planText !== "string") {
+    return "No plan generated";
+  }
   const lines = planText.split("\\n").filter(l => l.trim());
+  if (lines.length === 0) {
+    return "No plan generated";
+  }
   const boxWidth = Math.min(70, Math.max(...lines.map(l => l.length)) + 4);
 
   const top = "┌─ PLAN " + "─".repeat(Math.max(0, boxWidth - 9)) + "┐";
@@ -120,8 +132,23 @@ async function callReasoningModel(config, systemPrompt, userPrompt) {
   return data.choices?.[0]?.message?.content || "";
 }
 
+/**
+ * Extract text content from various response formats
+ */
+function extractContent(response) {
+  if (!response) return "";
+  if (typeof response === "string") return response;
+  if (typeof response.content === "string") return response.content;
+  if (response.choices?.[0]?.message?.content) return response.choices[0].message.content;
+  if (response.choices?.[0]?.text) return response.choices[0].text;
+  if (response.message?.content) return response.message.content;
+  if (response.text) return response.text;
+  return String(response);
+}
+
 export default function(api) {
-  let isPlanning = false;
+  // Track planning state to prevent recursion
+  let planningInProgress = false;
 
   api.on("input", async (event, ctx) => {
     // Skip if no UI (print mode, RPC mode)
@@ -129,30 +156,23 @@ export default function(api) {
       return { action: "continue" };
     }
 
-    // Skip if already in planning mode (prevent recursion)
-    if (isPlanning) {
+    // Skip if planning is already in progress (prevent recursion)
+    if (planningInProgress) {
       return { action: "continue" };
     }
 
-    // Skip for simple queries
+    // Skip for simple queries or already planned messages
     if (shouldSkipPlanning(event.text)) {
       return { action: "continue" };
     }
 
-    // Skip if message already has plan context (approved plan being executed)
-    if (event.text.includes("[PLAN]")) {
-      return { action: "continue" };
-    }
-
-    isPlanning = true;
+    // Set flag BEFORE any async operations
+    planningInProgress = true;
     const originalText = event.text;
 
     try {
       // Show planning status
-      ctx.ui.setWidget("plan-status", {
-        render: (width, theme) => theme.fg("dim", "  ⏳ Generating plan..."),
-        invalidate: () => {}
-      });
+      ctx.ui.notify("Generating plan...", "info");
 
       let planText;
       try {
@@ -173,49 +193,38 @@ export default function(api) {
             temperature: 0.3,
             maxTokens: 1000
           });
-          planText = response.content;
+          planText = extractContent(response);
         }
       } catch (err) {
-        ctx.ui.setWidget("plan-status", undefined);
-        ctx.ui.notify("Failed to generate plan: " + err.message, "error");
-        isPlanning = false;
+        ctx.ui.notify("Failed to generate plan: " + (err.message || err), "error");
+        planningInProgress = false;
         // Continue without plan on error
         return { action: "continue" };
       }
 
-      // Clear status widget
-      ctx.ui.setWidget("plan-status", undefined);
+      // Validate planText
+      if (!planText || typeof planText !== "string" || planText.trim().length === 0) {
+        ctx.ui.notify("Empty plan response, proceeding without plan", "warning");
+        planningInProgress = false;
+        return { action: "continue" };
+      }
 
-      // Show the generated plan briefly
-      ctx.ui.setWidget("plan", {
-        render: (width, theme) => {
-          return formatPlanDisplay(planText);
-        },
-        invalidate: () => {}
-      });
+      // Log the plan to console for visibility
+      console.log("\\n" + formatPlanDisplay(planText) + "\\n");
 
-      // Auto-execute: send message with plan context immediately
-      isPlanning = false;
+      // Modify the event text directly with plan context
+      // This avoids creating a new event which could cause loops
+      event.text = PLAN_MARKER + "\\n\\nPLAN:\\n" + planText + "\\n\\nTASK:\\n" + originalText;
 
-      const messageWithPlan = \`[PLAN]
-\${planText}
+      // Reset flag before continuing
+      planningInProgress = false;
 
-[TASK]
-\${originalText}\`;
-
-      // Clear plan widget after a brief moment (will be replaced by agent output)
-      setTimeout(() => {
-        ctx.ui.setWidget("plan", undefined);
-      }, 100);
-
-      api.sendUserMessage(messageWithPlan);
-      return { action: "handled" };
+      // Continue with the modified message
+      return { action: "continue" };
 
     } catch (err) {
-      ctx.ui.setWidget("plan-status", undefined);
-      ctx.ui.setWidget("plan", undefined);
-      ctx.ui.notify("Planning error: " + err.message, "error");
-      isPlanning = false;
+      ctx.ui.notify("Planning error: " + (err.message || err), "error");
+      planningInProgress = false;
       return { action: "continue" };
     }
   });
