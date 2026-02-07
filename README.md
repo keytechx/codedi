@@ -31,15 +31,23 @@ A lightweight, terminal-based AI coding agent powered by local LLMs or cloud pro
 
 ## Installation
 
+Prerequisites: Node.js 18+, Git
+
 ```bash
-# Prerequisites: Node.js 18+
-# Clone and build locally
-git clone https://github.com/keytechx/rickode.git
+# Clone with submodules
+git clone --recurse-submodules https://github.com/keytechx/rickode.git
 cd rickode
+
+# Install dependencies (automatically builds pi-mono submodule)
 npm install
 npm run build
 npm link
 ```
+
+> If you already cloned without `--recurse-submodules`, run:
+> ```bash
+> git submodule update --init --recursive
+> ```
 
 ## Quick Start
 
@@ -93,9 +101,12 @@ Inside an interactive session, use these slash commands:
 
 | Command | Description |
 |---------|-------------|
-| `/exit` or `/quit` | Exit rickode |
+| `/exit` | Exit rickode |
 | `/clear` | Clear conversation and start fresh |
-| `/help` | Show available commands |
+| `/settings` | Open settings menu |
+| `/compact` | Manually compact the session context |
+| `/resume` | Resume a different session |
+| `/reload` | Reload extensions, skills, prompts, and themes |
 
 ## How It Works
 
