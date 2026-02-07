@@ -1,13 +1,13 @@
-# rickode
+# RicKode
 
-A lightweight, terminal-based AI coding agent powered by local LLMs or cloud providers.
+A lightweight, terminal-based AI coding agent powered by local LLMs.
 
 ```
-  ██████  ██  ██████ ██   ██  ██████  ██████  ███████
-  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██
-  ██████  ██ ██      █████   ██    ██ ██   ██ █████
-  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██
-  ██   ██ ██  ██████ ██   ██  ██████  ██████  ███████
+  █████   ██        ██  ██            ██
+  ██  ██            ██ ██             ██
+  █████   ██  ████  ████    ████   █████   ████
+  ██ ██   ██  ██    ██ ██   ██  ██  ██ ██  █████
+  ██  ██  ██  ████  ██  ██   ████   █████  ████
 
   Type a message to start. Use / for commands.
 ```
@@ -23,8 +23,8 @@ A lightweight, terminal-based AI coding agent powered by local LLMs or cloud pro
 ## Features
 
 - 🚀 **Terminal-native UI** with syntax highlighting and markdown rendering
-- 💻 **Local LLM support** via LM Studio (free, runs on your machine)
-- ☁️ **Cloud provider support** for Anthropic, OpenAI, Google
+- 💻 **Local LLM support** via [LM Studio](https://lmstudio.ai/) and [Ollama](https://ollama.com/)
+- 🔒 **Fully offline** - your code never leaves your machine
 - 🛠️ **Tool use** - read files, write code, execute commands
 - 🔁 **Interactive sessions** with persistent conversation history
 - 📚 **Codebase navigation** - grep, find files, directory traversal
@@ -53,33 +53,35 @@ npm link
 
 ### Setting Up Your LLM Provider
 
-Run the setup wizard to configure your preferred provider:
+Run the setup wizard to configure your local LLM provider:
 
 ```bash
 rickode setup
 ```
 
-#### For LM Studio (Local LLMs)
+#### LM Studio
 
 1. [Download and install LM Studio](https://lmstudio.ai/)
 2. Load a model from the LM Studio model hub
-3. Start the local server (usually on `http://127.0.0.1:1234`)
+3. Start the local server (default: `http://127.0.0.1:1234`)
 4. Run `rickode setup` and select LM Studio
 5. Select your loaded model from the list
 
-#### For Cloud Providers (Anthropic/OpenAI/Google)
+#### Ollama
 
-During setup, you'll be prompted for:
-- Your API key (stored locally in `~/.rickode/auth.json`)
-- Model ID (optional, uses provider default if omitted)
+1. [Download and install Ollama](https://ollama.com/)
+2. Pull a model (e.g. `ollama pull qwen2.5-coder:32b`)
+3. Ollama runs automatically on `http://127.0.0.1:11434`
+4. Run `rickode setup` and select Ollama
+5. Select your pulled model from the list
 
 ### Starting a Session
 
 Once configured:
 
 ```bash
-rickode                    # Start interactive session with branded header
-rickode -m gemini-2.0-flash-exp  # Use specific model (cloud)
+rickode                    # Start interactive session
+rickode -m <model-id>      # Use a specific model
 rickode --continue         # Continue last session
 rickode -r                 # Read-only mode (no writes)
 ```
@@ -89,11 +91,12 @@ rickode -r                 # Read-only mode (no writes)
 | Option | Description |
 |--------|-------------|
 | `-m, --model <id>` | Specify model ID (overrides config) |
-| `-u, --url <url>` | API endpoint URL for custom providers |
+| `-P, --provider <name>` | LLM provider: `lm-studio`, `ollama` |
+| `-u, --url <url>` | API endpoint URL (for custom server address) |
 | `-p, --print <prompt>` | One-shot mode: print response and exit |
 | `-c, --continue` | Continue last session |
 | `-r, --readonly` | Read-only mode (no write/bash tools) |
-| `--provider <name>` | LLM provider: lm-studio, anthropic, openai, google |
+| `--no-planning` | Disable automatic planning step |
 
 ## Available Commands
 
@@ -153,10 +156,7 @@ Config is stored in `~/.rickode/config.json`:
       "provider": "lm-studio",
       "providerUrl": "http://127.0.0.1:1234/v1"
     }
-  ],
-  "provider": "lm-studio",
-  "lmstudioUrl": "http://127.0.0.1:1234/v1",
-  "model": "qwen3-coder-next-mlx"
+  ]
 }
 ```
 
@@ -165,18 +165,15 @@ Config is stored in `~/.rickode/config.json`:
 | Field         | Description |
 |---------------|-------------|
 | `models`      | Array of model configurations (required) |
-| `id`          | Model identifier from LM Studio or provider |
+| `id`          | Model identifier from LM Studio or Ollama |
 | `type`        | `"long-context"` for coding, `"reasoning"` for planning (optional) |
-| `provider`    | Provider name (`lm-studio`, `anthropic`, `openai`, `google`) |
-| `providerUrl` | API endpoint URL for the provider |
-| `provider`    | Default provider name |
-| `lmstudioUrl` | LM Studio server URL (for backward compatibility) |
-| `model`       | Default model ID to use |
+| `provider`    | Provider name: `lm-studio` or `ollama` |
+| `providerUrl` | API endpoint URL (uses provider default if omitted) |
 
 ### Model Types
 
-- **long-context**: Primary model for coding tasks, file operations, and tool usage. Should have a large context window (32K+ tokens recommended). Examples: Qwen-2.5-Coder-32B, Claude Sonnet, GPT-4.
-- **reasoning**: Optional model for generating execution plans before tasks. Should be fast at reasoning. Examples: DeepSeek-R1, o1-mini, Claude Opus.
+- **long-context**: Primary model for coding tasks, file operations, and tool usage. Should have a large context window (32K+ tokens recommended). Examples: Qwen-2.5-Coder-32B, DeepSeek-Coder-V2.
+- **reasoning**: Optional model for generating execution plans before tasks. Should be fast at reasoning. Examples: DeepSeek-R1, QwQ.
 
 ### LM Studio Setup
 
@@ -185,32 +182,19 @@ Config is stored in `~/.rickode/config.json`:
 3. Start the local server on port 1234 (default)
 4. Run `rickode setup` or manually edit `config.json`
 
-### Cloud Provider Setup
+### Ollama Setup
 
-For Anthropic, OpenAI, or Google:
-
-```json
-{
-  "models": [
-    {
-      "id": "claude-sonnet-4-0",
-      "type": "long-context",
-      "provider": "anthropic"
-    }
-  ],
-  "provider": "anthropic"
-}
-```
-
-API keys are stored in `~/.rickode/auth.json`.
+1. Download and install [Ollama](https://ollama.com/)
+2. Pull a model: `ollama pull <model-name>`
+3. Ollama serves on port 11434 by default
+4. Run `rickode setup` or manually edit `config.json`
 
 ## Environment
 
 ```
 ~/.rickode/
 ├── config.json       # Provider/model settings
-├── models.json       # LM Studio model registry
-├── auth.json         # API keys (chmod 600)
+├── models.json       # Local model registry
 ├── sessions/         # Conversation history
 └── extensions/       # Custom agent extensions
 ```

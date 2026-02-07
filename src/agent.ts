@@ -92,19 +92,33 @@ const BRANDING_EXTENSION_SOURCE = `export default function(api) {
     if (ctx.hasUI) {
       ctx.ui.setHeader((_tui, theme) => ({
         render(width) {
-          const a = (s) => theme.bold(theme.fg("accent", s));
-          const d = (s) => theme.fg("dim", s);
-          return [
-            "",
-            a("  ██████  ██  ██████ ██   ██  ██████  ██████  ███████"),
-            a("  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██     "),
-            a("  ██████  ██ ██      █████   ██    ██ ██   ██ █████  "),
-            a("  ██   ██ ██ ██      ██  ██  ██    ██ ██   ██ ██     "),
-            a("  ██   ██ ██  ██████ ██   ██  ██████  ██████  ███████"),
-            "",
-            d("  Type a message to start. Use / for commands."),
-            "",
+          const art = {
+            R: ["█████ ", "██  ██", "█████ ", "██ ██ ", "██  ██"],
+            i: ["██", "  ", "██", "██", "██"],
+            c: ["    ", "    ", "████", "██  ", "████"],
+            K: ["██  ██", "██ ██ ", "████  ", "██ ██ ", "██  ██"],
+            o: ["      ", "      ", " ████ ", "██  ██", " ████ "],
+            d: ["    ██", "    ██", " █████", "██  ██", " █████"],
+            e: ["     ", "     ", " ████", "█████", "████ "]
+          };
+          const colors = [
+            "\\x1b[1;91m", "\\x1b[93m", "\\x1b[92m",
+            "\\x1b[1;96m", "\\x1b[94m", "\\x1b[95m", "\\x1b[93m"
           ];
+          const rs = "\\x1b[0m";
+          const word = ["R", "i", "c", "K", "o", "d", "e"];
+          const dim = (s) => theme.fg("dim", s);
+          const lines = [];
+          for (let row = 0; row < 5; row++) {
+            let line = "  ";
+            for (let j = 0; j < word.length; j++) {
+              const seg = art[word[j]][row];
+              line += seg.includes("█") ? colors[j] + seg + rs : seg;
+              if (j < word.length - 1) line += "  ";
+            }
+            lines.push(line);
+          }
+          return ["", ...lines, "", dim("  Type a message to start. Use / for commands."), ""];
         },
         invalidate() {}
       }));
@@ -112,7 +126,7 @@ const BRANDING_EXTENSION_SOURCE = `export default function(api) {
   });
 
   api.registerCommand("exit", {
-    description: "Exit Rickode",
+    description: "Exit RicKode",
     handler: async () => {
       process.exit(0);
     }
