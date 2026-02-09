@@ -1,11 +1,11 @@
 {
-  "name": "rickode",
+  "name": "codedi",
   "version": "0.2.0",
   "type": "module",
   "description": "A lightweight, terminal-based AI coding agent powered by LLMs",
   "main": "dist/cli.js",
   "bin": {
-    "rickode": "./bin/rickode"
+    "codedi": "./bin/codedi"
   },
   "scripts": {
     "postinstall": "cd pi-mono && npm install && npm run build",

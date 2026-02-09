@@ -12,7 +12,7 @@ import {
 } from "@mariozechner/pi-coding-agent";
 import { createPlanningExtensionSource } from "./extensions/planning-extension.js";
 
-const AGENT_DIR = join(homedir(), ".rickode");
+const AGENT_DIR = join(homedir(), ".codedi");
 
 export interface ReasoningModelConfig {
   baseUrl: string;
@@ -29,7 +29,7 @@ export interface CreateSessionOptions {
 }
 
 /**
- * Write the Rickode extensions to the agent extensions directory.
+ * Write the CodeDi extensions to the agent extensions directory.
  * - Branding extension: ASCII art header, /exit and /clear commands
  * - Planning extension: Automatic plan generation before task execution
  */
@@ -39,9 +39,9 @@ function ensureExtensions(
 ): void {
   const extDir = join(AGENT_DIR, "extensions");
   mkdirSync(extDir, { recursive: true });
-  writeFileSync(join(extDir, "rickode-branding.js"), BRANDING_EXTENSION_SOURCE);
+  writeFileSync(join(extDir, "codedi-branding.js"), BRANDING_EXTENSION_SOURCE);
 
-  const planningExtPath = join(extDir, "rickode-planning.js");
+  const planningExtPath = join(extDir, "codedi-planning.js");
   if (disablePlanning) {
     // Remove planning extension if it exists and planning is disabled
     if (existsSync(planningExtPath)) {
@@ -81,7 +81,7 @@ export async function createSession(
 export type { AgentSession };
 
 // ---------------------------------------------------------------------------
-// Branding extension source (written to ~/.rickode/extensions/rickode-branding.js)
+// Branding extension source (written to ~/.codedi/extensions/codedi-branding.js)
 // ---------------------------------------------------------------------------
 const BRANDING_EXTENSION_SOURCE = `export default function(api) {
   let sessionRef = null;
@@ -93,20 +93,19 @@ const BRANDING_EXTENSION_SOURCE = `export default function(api) {
       ctx.ui.setHeader((_tui, theme) => ({
         render(width) {
           const art = {
-            R: ["█████ ", "██  ██", "█████ ", "██ ██ ", "██  ██"],
-            i: ["██", "  ", "██", "██", "██"],
-            c: ["    ", "    ", "████", "██  ", "████"],
-            K: ["██  ██", "██ ██ ", "████  ", "██ ██ ", "██  ██"],
+            C: [" ████ ", "██    ", "██    ", "██    ", " ████ "],
             o: ["      ", "      ", " ████ ", "██  ██", " ████ "],
             d: ["    ██", "    ██", " █████", "██  ██", " █████"],
-            e: ["     ", "     ", " ████", "█████", "████ "]
+            e: ["     ", "     ", " ████", "█████", "████ "],
+            D: ["████  ", "██  ██", "██  ██", "██  ██", "████  "],
+            i: ["██", "  ", "██", "██", "██"]
           };
           const colors = [
             "\\x1b[1;91m", "\\x1b[93m", "\\x1b[92m",
-            "\\x1b[1;96m", "\\x1b[94m", "\\x1b[95m", "\\x1b[93m"
+            "\\x1b[1;96m", "\\x1b[94m", "\\x1b[95m"
           ];
           const rs = "\\x1b[0m";
-          const word = ["R", "i", "c", "K", "o", "d", "e"];
+          const word = ["C", "o", "d", "e", "D", "i"];
           const dim = (s) => theme.fg("dim", s);
           const lines = [];
           for (let row = 0; row < 5; row++) {
@@ -126,7 +125,7 @@ const BRANDING_EXTENSION_SOURCE = `export default function(api) {
   });
 
   api.registerCommand("exit", {
-    description: "Exit RicKode",
+    description: "Exit CodeDi",
     handler: async () => {
       process.exit(0);
     }
