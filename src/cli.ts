@@ -21,7 +21,7 @@ const DEFAULT_PROVIDER_URLS: Record<string, string> = {
 const program = new Command();
 
 program
-  .name("rickode")
+  .name("codedi")
   .description(
     "A lightweight, terminal-based AI coding agent powered by LLMs"
   )
@@ -46,7 +46,7 @@ program
     if (!modelsJsonExists() && !hasConfiguredModels && !options.provider && !options.model) {
       console.log(
         chalk.yellow(
-          "\n  No models configured. Run `rickode setup` to get started.\n"
+          "\n  No models configured. Run `codedi setup` to get started.\n"
         )
       );
       process.exit(1);

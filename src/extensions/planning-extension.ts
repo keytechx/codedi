@@ -1,5 +1,5 @@
 /**
- * Planning Extension for Rickode
+ * Planning Extension for CodeDi
  *
  * Automatically generates an execution plan for non-trivial tasks
  * before proceeding. Plans are executed automatically without user approval.
@@ -39,7 +39,7 @@ Format:
 Be concise and focus on WHAT to do, not WHY. No explanations, no thinking process, no extra text.\`;
 
 // Use a unique marker that won't appear in normal text
-const PLAN_MARKER = "[[RICKODE_PLAN]]";
+const PLAN_MARKER = "[[CODEDI_PLAN]]";
 
 function shouldSkipPlanning(text) {
   const trimmed = text.trim().toLowerCase();

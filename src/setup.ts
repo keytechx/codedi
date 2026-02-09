@@ -282,7 +282,7 @@ function saveSetupConfigFromModels(models: ModelConfig[]): void {
 // ---------------------------------------------------------------------------
 
 export async function runSetup(): Promise<void> {
-  console.log(chalk.bold("\n  rickode setup\n"));
+  console.log(chalk.bold("\n  codedi setup\n"));
 
   const rl = createInterface({
     input: process.stdin,
@@ -319,7 +319,7 @@ export async function runSetup(): Promise<void> {
       });
 
       console.log(
-        chalk.green("\n  Setup complete! Run `rickode` to start.\n")
+        chalk.green("\n  Setup complete! Run `codedi` to start.\n")
       );
     }
   } finally {

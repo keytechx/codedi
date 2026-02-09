@@ -1,23 +1,19 @@
-# RicKode
+# CodeDi
 
 A lightweight, terminal-based AI coding agent powered by local LLMs.
 
 ```
-  █████   ██        ██  ██            ██
-  ██  ██            ██ ██             ██
-  █████   ██  ████  ████    ████   █████   ████
-  ██ ██   ██  ██    ██ ██   ██  ██  ██ ██  █████
-  ██  ██  ██  ████  ██  ██   ████   █████  ████
+   ████               ██         ████    ██
+  ██                  ██         ██  ██
+  ██       ████   █████   ████  ██  ██  ██
+  ██      ██  ██  ██  ██  █████  ██  ██  ██
+   ████    ████    █████  ████   ████    ██
 
   Type a message to start. Use / for commands.
 ```
 
 <p align="center">
   <em>Local AI coding assistant with tool use, persistence, and a clean terminal UI</em>
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/wiki/mariozechner/pi-coding-agent/assets/rickode-demo.gif" alt="Demo">
 </p>
 
 ## Features
@@ -56,7 +52,7 @@ npm link
 Run the setup wizard to configure your local LLM provider:
 
 ```bash
-rickode setup
+codedi setup
 ```
 
 #### LM Studio
@@ -64,7 +60,7 @@ rickode setup
 1. [Download and install LM Studio](https://lmstudio.ai/)
 2. Load a model from the LM Studio model hub
 3. Start the local server (default: `http://127.0.0.1:1234`)
-4. Run `rickode setup` and select LM Studio
+4. Run `codedi setup` and select LM Studio
 5. Select your loaded model from the list
 
 #### Ollama
@@ -72,7 +68,7 @@ rickode setup
 1. [Download and install Ollama](https://ollama.com/)
 2. Pull a model (e.g. `ollama pull qwen2.5-coder:32b`)
 3. Ollama runs automatically on `http://127.0.0.1:11434`
-4. Run `rickode setup` and select Ollama
+4. Run `codedi setup` and select Ollama
 5. Select your pulled model from the list
 
 ### Starting a Session
@@ -80,10 +76,10 @@ rickode setup
 Once configured:
 
 ```bash
-rickode                    # Start interactive session
-rickode -m <model-id>      # Use a specific model
-rickode --continue         # Continue last session
-rickode -r                 # Read-only mode (no writes)
+codedi                    # Start interactive session
+codedi -m <model-id>      # Use a specific model
+codedi --continue         # Continue last session
+codedi -r                 # Read-only mode (no writes)
 ```
 
 ## CLI Options
@@ -104,7 +100,7 @@ Inside an interactive session, use these slash commands:
 
 | Command | Description |
 |---------|-------------|
-| `/exit` | Exit rickode |
+| `/exit` | Exit CodeDi |
 | `/clear` | Clear conversation and start fresh |
 | `/settings` | Open settings menu |
 | `/compact` | Manually compact the session context |
@@ -115,7 +111,7 @@ Inside an interactive session, use these slash commands:
 
 ### Tool Capabilities
 
-rickode can use the following tools automatically when needed:
+CodeDi can use the following tools automatically when needed:
 
 |  Tool  | Description |
 |--------|-------------|
@@ -128,7 +124,7 @@ rickode can use the following tools automatically when needed:
 
 ### Session Persistence
 
-Conversations are saved automatically to `~/.rickode/sessions/` as JSON files.
+Conversations are saved automatically to `~/.codedi/sessions/` as JSON files.
 
 ### Context Window Management
 
@@ -139,7 +135,7 @@ The agent automatically manages context by:
 
 ## Configuration
 
-Config is stored in `~/.rickode/config.json`:
+Config is stored in `~/.codedi/config.json`:
 
 ```json
 {
@@ -180,19 +176,19 @@ Config is stored in `~/.rickode/config.json`:
 1. Download and install [LM Studio](https://lmstudio.ai/)
 2. Load a model from the LM Studio model hub
 3. Start the local server on port 1234 (default)
-4. Run `rickode setup` or manually edit `config.json`
+4. Run `codedi setup` or manually edit `config.json`
 
 ### Ollama Setup
 
 1. Download and install [Ollama](https://ollama.com/)
 2. Pull a model: `ollama pull <model-name>`
 3. Ollama serves on port 11434 by default
-4. Run `rickode setup` or manually edit `config.json`
+4. Run `codedi setup` or manually edit `config.json`
 
 ## Environment
 
 ```
-~/.rickode/
+~/.codedi/
 ├── config.json       # Provider/model settings
 ├── models.json       # Local model registry
 ├── sessions/         # Conversation history

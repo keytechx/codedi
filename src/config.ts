@@ -11,23 +11,23 @@ export interface ModelConfig {
   providerUrl?: string;
 }
 
-export interface RickodeConfig {
+export interface CodediConfig {
   models: ModelConfig[];
 }
 
-const defaultConfig: RickodeConfig = {
+const defaultConfig: CodediConfig = {
   models: [],
 };
 
 export function getConfigDir(): string {
-  return join(homedir(), ".rickode");
+  return join(homedir(), ".codedi");
 }
 
 export function getConfigPath(): string {
   return join(getConfigDir(), "config.json");
 }
 
-export function loadConfig(): RickodeConfig {
+export function loadConfig(): CodediConfig {
   const configPath = getConfigPath();
 
   if (existsSync(configPath)) {
@@ -48,7 +48,7 @@ export function loadConfig(): RickodeConfig {
  * Returns undefined if no model of that type is configured.
  */
 export function getModelByType(
-  config: RickodeConfig,
+  config: CodediConfig,
   type: ModelType
 ): ModelConfig | undefined {
   return config.models.find((m) => m.type === type);
@@ -58,7 +58,7 @@ export function getModelByType(
  * Get the long-context model from config.
  * Falls back to first model if no explicit long-context model is set.
  */
-export function getDefaultModel(config: RickodeConfig): ModelConfig | undefined {
+export function getDefaultModel(config: CodediConfig): ModelConfig | undefined {
   return getModelByType(config, "long-context") || config.models[0];
 }
 
@@ -67,7 +67,7 @@ export function getDefaultModel(config: RickodeConfig): ModelConfig | undefined 
  * Falls back to default model if no reasoning model is configured.
  */
 export function getReasoningModel(
-  config: RickodeConfig
+  config: CodediConfig
 ): ModelConfig | undefined {
   return getModelByType(config, "reasoning") || getDefaultModel(config);
 }
@@ -80,7 +80,7 @@ export function modelsJsonExists(): boolean {
   return existsSync(getModelsJsonPath());
 }
 
-export function saveConfig(config: RickodeConfig): void {
+export function saveConfig(config: CodediConfig): void {
   const configDir = getConfigDir();
 
   if (!existsSync(configDir)) {
