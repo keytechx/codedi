@@ -5,7 +5,7 @@ A lightweight, terminal-based AI coding agent powered by local LLMs.
 ```
    ████               ██         ████    ██
   ██                  ██         ██  ██
-  ██       ████   █████   ████  ██  ██  ██
+  ██       ████   ██████  ████   ██  ██  ██
   ██      ██  ██  ██  ██  █████  ██  ██  ██
    ████    ████    █████  ████   ████    ██
 
